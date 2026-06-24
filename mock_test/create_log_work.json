@@ -1,0 +1,9 @@
+{
+  "user_id": 1,
+  "work_date": "2026-06-24",
+  "ticket_name": "Benchmark-Task",
+  "status": "in_progress",
+  "hours": 2.5,
+  "note": "Testing performance",
+  "is_support": false
+}

@@ -1,6 +1,6 @@
 from sqlalchemy import Column, Date, Enum, Integer, String, Float, Boolean
-from config.database_config import Base
-from enums.ticket_status import TicketStatus
+from src.config.database_config import Base
+from src.enums.ticket_status import TicketStatus
 
 class LogTicket(Base):
     __tablename__ = "log_tickets"

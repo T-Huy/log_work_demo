@@ -1,14 +1,14 @@
-from sqlalchemy.orm import Session
-from models.log_ticket import LogTicket
-from repositories.log_ticket_repository import LogTicketRepository
-from dto.log_ticket_dto import CreateLogTicketDTO, SearchLogTicketDTO
+from sqlalchemy.ext.asyncio import AsyncSession
+from src.models.log_ticket import LogTicket
+from src.repositories.log_ticket_repository import LogTicketRepository
+from src.dto.log_ticket_dto import CreateLogTicketDTO, SearchLogTicketDTO
 from typing import Dict, Any
 
 class LogTicketService:
-    def __init__(self, db: Session):
+    def __init__(self, db: AsyncSession):
         self.repository = LogTicketRepository(db)
 
-    def create_log_ticket(self, dto: CreateLogTicketDTO) -> LogTicket:
+    async def create_log_ticket(self, dto: CreateLogTicketDTO) -> LogTicket:
         log_ticket = LogTicket(
             user_id=dto.user_id,
             work_date=dto.work_date,
@@ -18,10 +18,13 @@ class LogTicketService:
             note=dto.note,
             is_support=dto.is_support
         )
-        return self.repository.create(log_ticket)
+        return await self.repository.create(log_ticket)
 
-    def search_log_tickets(self, dto: SearchLogTicketDTO) -> Dict[str, Any]:
-        logs, total = self.repository.search_logs(
+    async def get_log_ticket_by_id(self, log_ticket_id: int):
+        return await self.repository.get_by_id(log_ticket_id)
+
+    async def search_log_tickets(self, dto: SearchLogTicketDTO) -> Dict[str, Any]:
+        logs, total = await self.repository.search_logs(
             user_id=dto.user_id,
             year=dto.year,
             month=dto.month,

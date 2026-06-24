@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field
 from datetime import date
 from typing import Optional
-from enums.ticket_status import TicketStatus
+from src.enums.ticket_status import TicketStatus
 
 class CreateLogTicketDTO(BaseModel):
     user_id: int

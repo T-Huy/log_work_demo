@@ -1,14 +1,28 @@
 import json
+import asyncio
 from tornado.web import RequestHandler
 from pydantic import ValidationError
 
-from dto.log_ticket_dto import CreateLogTicketDTO, SearchLogTicketDTO
-from services.log_ticket_service import LogTicketService
-from config.database_config import get_db_session
-from utils.api_response import success, error
+from src.dto.log_ticket_dto import CreateLogTicketDTO, SearchLogTicketDTO
+from src.services.log_ticket_service import LogTicketService
+from src.config.database_config import get_db_session
+from src.utils.api_response import success, error
+
+
+def serialize_log_ticket(log_ticket):
+    return {
+        "id": log_ticket.id,
+        "user_id": log_ticket.user_id,
+        "work_date": str(log_ticket.work_date),
+        "ticket_name": log_ticket.ticket_name,
+        "status": log_ticket.status.value,
+        "hours": log_ticket.hours,
+        "note": log_ticket.note,
+        "is_support": log_ticket.is_support,
+    }
 
 class LogTicketHandler(RequestHandler):
-    def get(self):
+    async def get(self):
         try:
             # Get query params
             user_id = self.get_query_argument("user_id", None)
@@ -30,22 +44,13 @@ class LogTicketHandler(RequestHandler):
 
             dto = SearchLogTicketDTO(**{k: v for k, v in params.items() if v is not None})
 
-            with get_db_session() as db:
+            async with get_db_session() as db:
                 service = LogTicketService(db)
-                result = service.search_log_tickets(dto)
+                result = await service.search_log_tickets(dto)
 
                 items = []
                 for log in result["items"]:
-                    items.append({
-                        "id": log.id,
-                        "user_id": log.user_id,
-                        "work_date": str(log.work_date),
-                        "ticket_name": log.ticket_name,
-                        "status": log.status.value,
-                        "hours": log.hours,
-                        "note": log.note,
-                        "is_support": log.is_support
-                    })
+                    items.append(serialize_log_ticket(log))
 
                 return self.write(success({
                     "total_count": result["total_count"],
@@ -64,7 +69,7 @@ class LogTicketHandler(RequestHandler):
             self.set_status(500)
             return self.write(error(message=str(e), status=500, path=self.request.uri))
 
-    def post(self):
+    async def post(self):
         try:
             body = json.loads(self.request.body)
 
@@ -72,10 +77,10 @@ class LogTicketHandler(RequestHandler):
             dto = CreateLogTicketDTO(**body)
 
             # 2. DB session
-            with get_db_session() as db:
+            async with get_db_session() as db:
                 # 3. service layer
                 service = LogTicketService(db)
-                log_ticket = service.create_log_ticket(dto)
+                log_ticket = await service.create_log_ticket(dto)
 
                 return self.write(success({
                     "id": log_ticket.id,
@@ -95,6 +100,37 @@ class LogTicketHandler(RequestHandler):
                 status=400,
                 path=self.request.uri
             ))
+
+        except Exception as e:
+            self.set_status(500)
+            return self.write(error(
+                message=str(e),
+                status=500,
+                path=self.request.uri
+            ))
+
+
+class AsyncGetManyLogTicketHandler(RequestHandler):
+    async def get(self):
+        try:
+            ticket_ids = [1, 2, 3, 4, 5]
+
+            async def fetch_log_ticket(ticket_id: int):
+                async with get_db_session() as db:
+                    service = LogTicketService(db)
+                    return await service.get_log_ticket_by_id(ticket_id)
+
+            log_tickets = await asyncio.gather(
+                *(fetch_log_ticket(ticket_id) for ticket_id in ticket_ids)
+            )
+
+            items = [serialize_log_ticket(log_ticket) for log_ticket in log_tickets if log_ticket]
+
+            return self.write(success({
+                "requested_ids": ticket_ids,
+                "count": len(items),
+                "items": items,
+            }))
 
         except Exception as e:
             self.set_status(500)

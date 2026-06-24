@@ -1,8 +1,8 @@
 import json
 import tornado.testing
 from app import make_app
-from models.users import User
-from config.database_config import get_db_session
+from src.models.users import User
+from src.config.database_config import get_db_session
 
 class TestUserHandler(tornado.testing.AsyncHTTPTestCase):
     def get_app(self):

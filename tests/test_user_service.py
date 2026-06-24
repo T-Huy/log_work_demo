@@ -1,7 +1,7 @@
 import pytest
-from services.user_service import UserService
-from dto.user_dto import CreateUserDTO
-from models.users import User
+from src.services.user_service import UserService
+from src.dto.user_dto import CreateUserDTO
+from src.models.users import User
 
 def test_create_user(db_session):
     # Clear any leftover data
