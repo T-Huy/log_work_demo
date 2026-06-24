@@ -5,8 +5,10 @@ import tornado.web
 from dotenv import load_dotenv
 
 from handlers.user_handler import UserHandler
+from handlers.log_ticket_handler import LogTicketHandler
 from handlers.test_handler import SyncHandler, AsyncHandler
-from config.database_config import Base  
+from config.database_config import Base
+import models
 
 load_dotenv()
 DATABASE_URL = os.getenv("DATABASE_URL")
@@ -19,6 +21,7 @@ def make_app():
         [
             (r"/users", UserHandler),
             (r"/users/([0-9]+)", UserHandler),
+            (r"/log-tickets", LogTicketHandler),
             (r"/sync", SyncHandler),
             (r"/async", AsyncHandler),
         ],
